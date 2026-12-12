@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.19.2 (2026-12-07)
+
+* Benachrichtigungen:
+  * Behoben: Nach längerer Ruhe wurden keine Benachrichtigungen mehr verschickt. (#2928)
+  * Geändert: Poster werden nur noch zum Bild-Hoster hochgeladen, wenn es nötig ist.
+* Export:
+  * Behoben: Stufe 9 sperrte Felder, die sie gar nicht exportiert.
+  * Behoben: Beim Export von Benutzer-Playlists fehlten Felder zu Titeln und Videos.
+* Grafiken:
+  * Behoben: Falsche Dauern bei Plattform, Streamtyp und Auflösung, wenn die Gruppierung eingeschaltet ist.
+* Oberfläche:
+  * Behoben: Die Statistikkarte «Aktivste Plattformen» zeigte bei eingeschalteter Gruppierung falsche Dauern.
+* API:
+  * Behoben: Diverse 500-Fehler und falsche Daten bei fehlerhaften oder unbekannten Parametern.
+  * Behoben: Der API-Befehl edit_user änderte friendly_name nicht, wenn er gleich dem Benutzernamen ist.
+  * Behoben: Der API-Befehl get_history lieferte mit einer kommagetrennten Liste von GUIDs falsche Ergebnisse.
+  * Behoben: Der API-Befehl get_stream_data meldete current_session bei Verlaufseinträgen fälschlich als true.
+  * Behoben: Der API-Befehl get_logs wendete die Sortierreihenfolge falsch an.
+  * Behoben: Die Statistik most_concurrent des API-Befehls get_home_stats filterte nicht nach user_id und section_id.
+  * Neu: Der API-Befehl get_notification_log akzeptiert die Parameter notifier_id und notify_action.
+  * Neu: Der API-Befehl get_newsletter_log akzeptiert die Parameter newsletter_id und notify_action.
+  * Geändert: Sind X-Api-Key und der Parameter apikey beide angegeben, gilt X-Api-Key. (#2921) (Danke @pkoenig10)
+* Sonstiges:
+  * Behoben: Die /image-Pfade sind auf den Bilder-Ordner beschränkt.
+  * Neu: Das Wiki ist nach https://docs.tautulli.com umgezogen.
+
+
 ## v2.19.1 (2026-11-10)
 
 * Sonstiges:
