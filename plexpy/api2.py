@@ -116,7 +116,7 @@ class API2(object):
             self._api_response_code = 400
 
         self._api_callback = kwargs.pop('callback', None)
-        self._api_apikey = kwargs.pop('apikey', cherrypy.request.headers.get('X-Api-Key', None))
+        self._api_apikey = cherrypy.request.headers.get('X-Api-Key', kwargs.pop('apikey', None))
         self._api_cmd = kwargs.pop('cmd', None)
         self._api_debug = kwargs.pop('debug', False)
         self._api_profileme = kwargs.pop('profileme', None)
@@ -244,7 +244,7 @@ class API2(object):
 
         if sort:
             logger.api_debug("Tautulli APIv2 :: Sorting log based on '%s'" % sort)
-            templog = sorted(templog, key=lambda k: k[sort])
+            templog = sorted(templog, key=lambda k: k[sort], reverse=(order == 'desc'))
 
         if end > 0 or start > 0:
             logger.api_debug("Tautulli APIv2 :: Slicing the log from %s to %s" % (start, end))
@@ -545,6 +545,8 @@ class API2(object):
             self._api_result_type = 'error'
             return
 
+        kwargs.pop('notify_action', None)
+
         logger.api_debug('Tautulli APIv2 :: Sending newsletter.')
         success = newsletter_handler.notify(newsletter_id=newsletter_id,
                                             notify_action='api',
@@ -647,7 +649,7 @@ General optional parameters:
             return out['response']['data']
 
         elif self._api_cmd == 'pms_image_proxy':
-            if 'return_hash' not in self._api_kwargs:
+            if not helpers.bool_true(self._api_kwargs.get('return_hash')):
                 return out['response']['data']
 
         elif self._api_cmd == 'get_geoip_lookup':

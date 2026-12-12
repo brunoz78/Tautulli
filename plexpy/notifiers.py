@@ -487,6 +487,9 @@ def get_notify_actions(return_dict=False):
 def get_notifiers(notifier_id=None, notify_action=None, include_last_triggered=False):
     notify_actions = get_notify_actions()
 
+    if notify_action and notify_action not in notify_actions:
+        return []
+
     where = where_id = where_action = ''
     args = []
 
@@ -4306,8 +4309,8 @@ class TAUTULLIREMOTEAPP(Notifier):
                                'Please install the library to encrypt the notification contents. '
                                'Instructions can be found in the '
                                '<a href="' + helpers.anon_url(
-                                 'https://github.com/%s/%s/wiki/Frequently-Asked-Questions#notifications-cryptography'
-                                 % (plexpy.CONFIG.GIT_USER, plexpy.CONFIG.GIT_REPO)) + '" target="_blank" rel="noreferrer">FAQ</a>.' ,
+                                 'https://docs.tautulli.com/frequently-asked-questions#notifications-cryptography'
+                               ) + '" target="_blank" rel="noreferrer">FAQ</a>.' ,
                 'input_type': 'help'
             })
         else:

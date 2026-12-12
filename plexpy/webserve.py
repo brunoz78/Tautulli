@@ -244,7 +244,8 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                None
+                all_servers (str):      "false" to list only local connections for servers behind the same
+                                        public address as Tautulli, and only remote connections for the others
 
             Returns:
                 json:
@@ -261,7 +262,7 @@ class WebInterface(object):
                      ]
             ```
         """
-        all_servers = not (all_servers == 'false')
+        all_servers = helpers.bool_true(all_servers)
 
         plex_tv = plextv.PlexTV()
         servers_list = plex_tv.discover(all_servers=all_servers)
@@ -791,11 +792,12 @@ class WebInterface(object):
 
             ```
             Required parameters:
-                section_id (str):               The id of the Plex library section, OR
-                rating_key (str):               The grandparent or parent rating key
+                section_id (str):               The id of the Plex library section
 
             Optional parameters:
-                section_type (str):             "movie", "show", "artist", "photo"
+                rating_key (str):               The grandparent or parent rating key
+                section_type (str):             "movie", "show", "artist", "photo", or with rating_key the type
+                                                of the children: "season", "episode", "album", "track", "picture"
                 order_column (str):             "added_at", "sort_title", "container", "bitrate", "video_codec",
                                                 "video_resolution", "video_framerate", "audio_codec", "audio_channels",
                                                 "file_size", "last_played", "play_count"
@@ -1005,7 +1007,7 @@ class WebInterface(object):
 
             Optional parameters:
                 include_last_accessed (bool):   True to include the last_accessed value for the library.
-                include_archived (int):         0 or 1, include archived users and libraries
+                include_archived (int):         0 or 1, count plays of archived users in last_accessed
 
             Returns:
                 json:
@@ -1156,15 +1158,20 @@ class WebInterface(object):
             Required parameters:
                 server_id (str):        The Plex server identifier of the library section
                 section_id (str):       The id of the Plex library section
+                or
+                row_ids (str):          Comma separated library row_id values from get_libraries_table, e.g. "2,3,8"
+                                        (Note: row_ids overrides server_id and section_id)
 
             Optional parameters:
-                row_ids (str):          Comma separated row ids to delete, e.g. "2,3,8"
+                None
 
             Returns:
                 None
             ```
         """
         if (server_id and section_id) or row_ids:
+            if not row_ids and server_id != plexpy.CONFIG.PMS_IDENTIFIER:
+                return {'result': 'error', 'message': 'Server id does not match the Plex server identifier.'}
             library_data = libraries.Libraries()
             success = library_data.delete(server_id=server_id, section_id=section_id, row_ids=row_ids, purge_only=True)
             if success:
@@ -1187,7 +1194,8 @@ class WebInterface(object):
                 server_id (str):        The Plex server identifier of the library section
                 section_id (str):       The id of the Plex library section
                 or
-                row_ids (str):          Comma separated row ids to delete, e.g. "2,3,8"
+                row_ids (str):          Comma separated library row_id values from get_libraries_table, e.g. "2,3,8"
+                                        (Note: row_ids overrides server_id and section_id)
 
             Optional parameters:
                 None
@@ -1215,9 +1223,8 @@ class WebInterface(object):
 
             ```
             Required parameters:
-                section_id (str):       The id of the Plex library section
-                section_name (str):     The name of the Plex library section
-                or
+                section_id (str):       The id of the Plex library section, OR
+                section_name (str):     The name of the Plex library section, OR
                 row_ids (str):          Comma separated row ids to restore, e.g. "2,3,8"
 
             Optional parameters:
@@ -1619,7 +1626,7 @@ class WebInterface(object):
                 user_id (str):                  The id of the Plex user
 
             Optional parameters:
-                order_column (str):             "date", "time", "ip_address", "host", "os", "browser"
+                order_column (str):             "timestamp", "ip_address", "host"
                 order_dir (str):                "desc" or "asc"
                 start (int):                    Row to start from, 0
                 length (int):                   Number of items to return, 25
@@ -1866,9 +1873,12 @@ class WebInterface(object):
             ```
             Required parameters:
                 user_id (str):          The id of the Plex user
+                or
+                row_ids (str):          Comma separated user row_id values from get_users_table, e.g. "2,3,8"
+                                        (Note: row_ids overrides user_id)
 
             Optional parameters:
-                row_ids (str):          Comma separated row ids to delete, e.g. "2,3,8"
+                None
 
             Returns:
                 None
@@ -1896,7 +1906,8 @@ class WebInterface(object):
             Required parameters:
                 user_id (str):          The id of the Plex user
                 or
-                row_ids (str):          Comma separated row ids to delete, e.g. "2,3,8"
+                row_ids (str):          Comma separated user row_id values from get_users_table, e.g. "2,3,8"
+                                        (Note: row_ids overrides user_id)
 
             Optional parameters:
                 None
@@ -1925,9 +1936,8 @@ class WebInterface(object):
 
             ```
             Required parameters:
-                user_id (str):          The id of the Plex user
-                username (str):         The username of the Plex user
-                or
+                user_id (str):          The id of the Plex user, OR
+                username (str):         The username of the Plex user, OR
                 row_ids (str):          Comma separated row ids to restore, e.g. "2,3,8"
 
             Optional parameters:
@@ -1977,9 +1987,12 @@ class WebInterface(object):
             Optional parameters:
                 grouping (int):                 0 or 1
                 include_activity (int):         0 or 1
-                include_archived (int):         0 or 1, include history of archived users and libraries
-                user (str):                     "Jon Snow"
-                user_id (int):                  133788
+                include_archived (int):         0 or 1, include history of archived users and libraries.
+                                                With 0, user, user_id or section_id still matches
+                                                its archived user or library.
+                user (str):                     Comma separated usernames, e.g. "DanyKhaleesi69",
+                                                ignored when user_id is given
+                user_id (str):                  Comma separated user ids, e.g. "133788"
                 rating_key (int):               4348
                 parent_rating_key (int):        544
                 grandparent_rating_key (int):   351
@@ -1990,7 +2003,7 @@ class WebInterface(object):
                 media_type (str):               "movie", "episode", "track", "live", "collection", "playlist"
                 transcode_decision (str):       "direct play", "copy", "transcode",
                 guid (str):                     Plex guid for an item, e.g. "com.plexapp.agents.thetvdb://121361/6/1"
-                order_column (str):             "date", "friendly_name", "ip_address", "platform", "player",
+                order_column (str):             "date", "friendly_name", "ip_address", "platform", "product", "player",
                                                 "full_title", "started", "paused_counter", "stopped", "duration"
                 order_dir (str):                "desc" or "asc"
                 start (int):                    Row to start from, 0
@@ -2157,7 +2170,8 @@ class WebInterface(object):
             if transcode_decision and 'all' not in transcode_decision:
                 custom_where.append(['session_history.transcode_decision IN', transcode_decision])
         if 'guid' in kwargs:
-            guid = helpers.split_strip(kwargs.pop('guid', '').split('?')[0])
+            guid = [g.split('?')[0].strip() for g in helpers.split_strip(kwargs.pop('guid', ''))]
+            guid = [g for g in guid if g]
             if guid:
                 custom_where.append(['session_history_metadata.guid LIKE', [f"{g}%" for g in guid]])
 
@@ -2356,11 +2370,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2402,11 +2416,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2448,11 +2462,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2494,11 +2508,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of months of data to return
+                time_range (str):       The number of months of data to return, 12 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2540,11 +2554,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2586,11 +2600,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2632,11 +2646,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2677,7 +2691,7 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
 
@@ -2717,11 +2731,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2762,11 +2776,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2807,11 +2821,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -2852,11 +2866,11 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                time_range (str):       The number of days of data to return
+                time_range (str):       The number of days of data to return, 30 if 0, missing or not an integer
                 y_axis (str):           "plays" or "duration"
                 user_id (str):          Comma separated list of user id to filter the data
                 include_archived (int): 0 or 1, include archived users and libraries
-                grouping (int):         0 or 1
+                grouping (int):         0 or 1, used only with y_axis "plays"
 
             Returns:
                 json:
@@ -3098,6 +3112,8 @@ class WebInterface(object):
                 None
 
             Optional parameters:
+                notifier_id (str):              Comma separated notifier ids, e.g. "1,4"
+                notify_action (str):            Comma separated notify actions, e.g. "on_play,on_stop"
                 order_column (str):             "timestamp", "notifier_id", "agent_name", "notify_action",
                                                 "subject_text", "body_text",
                 order_dir (str):                "desc" or "asc"
@@ -3143,8 +3159,16 @@ class WebInterface(object):
                           ("body_text", True, True)]
             kwargs['json_data'] = build_datatables_json(kwargs, dt_columns, "timestamp")
 
+        custom_where = []
+        notifier_id = helpers.split_strip(kwargs.pop('notifier_id', ''))
+        if notifier_id:
+            custom_where.append(['notify_log.notifier_id IN', notifier_id])
+        notify_action = helpers.split_strip(kwargs.pop('notify_action', ''))
+        if notify_action:
+            custom_where.append(['notify_log.notify_action IN', notify_action])
+
         data_factory = datafactory.DataFactory()
-        notification_logs = data_factory.get_notification_log(kwargs=kwargs)
+        notification_logs = data_factory.get_notification_log(kwargs=kwargs, custom_where=custom_where)
 
         if notification_logs is None:
             cherrypy.response.status = 500
@@ -3165,6 +3189,8 @@ class WebInterface(object):
                 None
 
             Optional parameters:
+                newsletter_id (str):            Comma separated newsletter ids, e.g. "1,4"
+                notify_action (str):            Comma separated notify actions, e.g. "on_cron,api"
                 order_column (str):             "timestamp", "newsletter_id", "agent_name", "notify_action",
                                                 "subject_text", "start_date", "end_date", "uuid"
                 order_dir (str):                "desc" or "asc"
@@ -3212,8 +3238,16 @@ class WebInterface(object):
                           ("uuid", True, True)]
             kwargs['json_data'] = build_datatables_json(kwargs, dt_columns, "timestamp")
 
+        custom_where = []
+        newsletter_id = helpers.split_strip(kwargs.pop('newsletter_id', ''))
+        if newsletter_id:
+            custom_where.append(['newsletter_log.newsletter_id IN', newsletter_id])
+        notify_action = helpers.split_strip(kwargs.pop('notify_action', ''))
+        if notify_action:
+            custom_where.append(['newsletter_log.notify_action IN', notify_action])
+
         data_factory = datafactory.DataFactory()
-        newsletter_logs = data_factory.get_newsletter_log(kwargs=kwargs)
+        newsletter_logs = data_factory.get_newsletter_log(kwargs=kwargs, custom_where=custom_where)
 
         if newsletter_logs is None:
             cherrypy.response.status = 500
@@ -4116,40 +4150,56 @@ class WebInterface(object):
                      }
             ```
         """
-        if database_path:
-            database_file_name = os.path.basename(database_path)
-            database_cache_path = os.path.join(plexpy.CONFIG.CACHE_DIR, database_file_name + '.import.db')
-            logger.info("Received database file '%s' for import. Saving to cache: %s",
-                        database_file_name, database_cache_path)
-            database_path = shutil.copyfile(database_path, database_cache_path)
+        if config.IMPORT_THREAD or plexpy.SIGNAL:
+            return {'result': 'error',
+                    'message': 'A config import or restart is in progress. Please wait until Tautulli restarts to import a database.'}
 
-        elif database_file:
-            database_file_name = os.path.basename(database_file.filename)
-            database_path = os.path.join(plexpy.CONFIG.CACHE_DIR, database_file_name + '.import.db')
-            logger.info("Received database file '%s' for import. Saving to cache: %s",
-                        database_file_name, database_path)
-            with open(database_path, 'wb') as f:
-                while True:
-                    data = database_file.file.read(8192)
-                    if not data:
-                        break
-                    f.write(data)
+        if not database.claim_import():
+            return {'result': 'error',
+                    'message': 'Database import is in progress. Please wait until it is finished to import another database.'}
 
-        if not database_path:
-            return {'result': 'error', 'message': 'No database specified for import'}
+        started = False
+        try:
+            if database_path:
+                database_file_name = os.path.basename(database_path)
+                database_cache_path = os.path.join(plexpy.CONFIG.CACHE_DIR, database_file_name + '.import.db')
+                logger.info("Received database file '%s' for import. Saving to cache: %s",
+                            database_file_name, database_cache_path)
+                database_path = shutil.copyfile(database_path, database_cache_path)
 
-        db_check_msg = database.validate_database(database=database_path)
-        if db_check_msg == 'success':
-            threading.Thread(target=database.import_tautulli_db,
-                             kwargs={'database': database_path,
-                                     'method': method,
-                                     'backup': helpers.bool_true(backup)}).start()
-            return {'result': 'success',
-                    'message': 'Database import has started. Check the logs to monitor any problems.'}
-        else:
-            if database_file:
-                helpers.delete_file(database_path)
-            return {'result': 'error', 'message': db_check_msg}
+            elif database_file:
+                database_file_name = os.path.basename(database_file.filename)
+                database_path = os.path.join(plexpy.CONFIG.CACHE_DIR, database_file_name + '.import.db')
+                logger.info("Received database file '%s' for import. Saving to cache: %s",
+                            database_file_name, database_path)
+                with open(database_path, 'wb') as f:
+                    while True:
+                        data = database_file.file.read(8192)
+                        if not data:
+                            break
+                        f.write(data)
+
+            if not database_path:
+                return {'result': 'error', 'message': 'No database specified for import'}
+
+            db_check_msg = database.validate_database(database=database_path)
+            if db_check_msg == 'success':
+                threading.Thread(target=database.import_tautulli_db,
+                                 kwargs={'database': database_path,
+                                         'method': method,
+                                         'backup': helpers.bool_true(backup),
+                                         'claimed': True}).start()
+                started = True
+                return {'result': 'success',
+                        'message': 'Database import has started. Check the logs to monitor any problems.'}
+            else:
+                if database_file:
+                    helpers.delete_file(database_path)
+                return {'result': 'error', 'message': db_check_msg}
+        finally:
+            # Clear the flag when no import thread started
+            if not started:
+                database.set_is_importing(False)
 
     @cherrypy.expose
     @cherrypy.tools.allow(methods=['POST'])
@@ -4182,6 +4232,9 @@ class WebInterface(object):
             return {'result': 'error',
                     'message': 'Database import is in progress. Please wait until it is finished to import a config.'}
 
+        if config.IMPORT_THREAD:
+            return {'result': 'error', 'message': 'A config import is already pending. Restart Tautulli to cancel it.'}
+
         if config_file:
             config_file_name = os.path.basename(config_file.filename)
             config_path = os.path.join(plexpy.CONFIG.CACHE_DIR, config_file_name + '.import.ini')
@@ -4198,6 +4251,9 @@ class WebInterface(object):
             return {'result': 'error', 'message': 'No config specified for import'}
 
         config.set_import_thread(config=config_path, backup=helpers.bool_true(backup))
+        thread = config.IMPORT_THREAD
+        if isinstance(self, API2) and thread and thread.ident is None:
+            thread.start()
 
         return {'result': 'success',
                 'message': 'Config import has started. Check the logs to monitor any problems. '
@@ -4250,6 +4306,7 @@ class WebInterface(object):
             ```
         """
         ssl = helpers.bool_true(ssl)
+        manual = helpers.bool_true(manual)
 
         # Attempt to get the pms_identifier from plex.tv if the server is published
         # Works for all PMS SSL settings
@@ -4283,11 +4340,11 @@ class WebInterface(object):
 
         if identifier:
             if helpers.bool_true(get_url):
-                server = self.get_server_resources(pms_ip=hostname,
-                                                   pms_port=port,
-                                                   pms_ssl=ssl,
-                                                   pms_url_manual=manual,
-                                                   pms_identifier=identifier)
+                server = plextv.get_server_resources(return_server=True, pms_ip=hostname,
+                                                     pms_port=port,
+                                                     pms_ssl=ssl,
+                                                     pms_url_manual=manual,
+                                                     pms_identifier=identifier)
                 result['url'] = server['pms_url']
                 result['ws'] = None
 
@@ -4533,8 +4590,9 @@ class WebInterface(object):
     @cherrypy.tools.allow(methods=['POST'])
     @requireAuth(member_of("admin"))
     def restart_import_config(self, **kwargs):
-        if config.IMPORT_THREAD:
-            config.IMPORT_THREAD.start()
+        thread = config.IMPORT_THREAD
+        if thread and thread.ident is None:
+            thread.start()
         return self.do_state_change(None, 'Importing a Config', 15)
 
     @cherrypy.expose
@@ -4675,7 +4733,7 @@ class WebInterface(object):
                 rating_key (str):       Rating key of the item
 
             Optional parameters:
-                media_type (str):       Media type of the item (only required for a collection)
+                media_type (str):       Media type of the item (only required for a collection or playlist)
                 grouping (int):         0 or 1
                 query_days (str):       Comma separated days, e.g. "1,7,30,0"
                 include_archived (int): 0 or 1, include archived users and libraries
@@ -4735,7 +4793,7 @@ class WebInterface(object):
                 rating_key (str):       Rating key of the item
 
             Optional parameters:
-                media_type (str):       Media type of the item (only required for a collection)
+                media_type (str):       Media type of the item (only required for a collection or playlist)
                 grouping (int):         0 or 1
                 include_archived (int): 0 or 1, include archived users and libraries
 
@@ -4787,10 +4845,9 @@ class WebInterface(object):
             ```
             Required parameters:
                 rating_key (str):       Rating key of the item
-                media_type (str):       Media type of the item
 
             Optional parameters:
-                None
+                media_type (str):       Media type of the item, used only for "playlist", "collection" and "artist"
 
             Returns:
                 json:
@@ -4905,7 +4962,7 @@ class WebInterface(object):
         """ See real_pms_image_proxy docs string"""
 
         refresh = False
-        if kwargs.get('refresh') or 'no-cache' in cherrypy.request.headers.get('Cache-Control', ''):
+        if helpers.bool_true(kwargs.get('refresh')) or 'no-cache' in cherrypy.request.headers.get('Cache-Control', ''):
             refresh = False if get_session_user_id() else True
 
         kwargs['refresh'] = refresh
@@ -4971,7 +5028,7 @@ class WebInterface(object):
                 img = '/library/metadata/{}/thumb'.format(rating_key)
 
         if img and img.lower().startswith('http'):
-            if not self._is_stored_image(img, rating_key):
+            if not WebInterface._is_stored_image(img, rating_key):
                 logger.warn('Unknown image URL received.')
                 if fallback in common.DEFAULT_IMAGES:
                     fp = os.path.join(plexpy.PROG_DIR, 'data', common.DEFAULT_IMAGES[fallback])
@@ -5016,6 +5073,7 @@ class WebInterface(object):
             os.makedirs(c_dir, exist_ok=True)
 
         clip = helpers.bool_true(clip)
+        refresh = helpers.bool_true(refresh)
 
         try:
             if not plexpy.CONFIG.CACHE_IMAGES or refresh or 'indexes' in img:
@@ -5066,8 +5124,8 @@ class WebInterface(object):
                     fp = os.path.join(plexpy.PROG_DIR, 'data', fbi)
                     return serve_file(path=fp, content_type='image/png')
                 elif fallback:
-                    return self.real_pms_image_proxy(
-                        img=fallback, rating_key=None, width=width, height=height,
+                    return WebInterface.real_pms_image_proxy(
+                        self, img=fallback, rating_key=None, width=width, height=height,
                         opacity=opacity, background=background, blur=blur, img_format=img_format,
                         fallback=None, refresh=refresh, clip=clip, **kwargs)
 
@@ -5101,7 +5159,7 @@ class WebInterface(object):
             if len(args) >= 2 and args[0] == 'images':
                 resource_dir = os.path.join(plexpy.PROG_DIR, 'data/interfaces/default')
                 img_path = os.path.join(resource_dir, *args)
-                if not helpers.is_subdir(img_path, resource_dir):
+                if not helpers.is_subdir(img_path, os.path.join(resource_dir, 'images')):
                     return
 
                 try:
@@ -5253,7 +5311,7 @@ class WebInterface(object):
                 None
 
             Optional parameters:
-                logfile (int):          The name of the Plex log file,
+                logfile (str):          The name of the Plex log file,
                                         e.g. "Plex Media Server", "Plex Media Scanner"
 
             Returns:
@@ -5391,6 +5449,8 @@ class WebInterface(object):
                      "message": "Deleted lookup info."}
             ```
         """
+
+        delete_all = helpers.bool_true(delete_all)
 
         data_factory = datafactory.DataFactory()
         result = data_factory.delete_lookup_info(rating_key=rating_key, service=service, delete_all=delete_all)
@@ -5614,7 +5674,7 @@ class WebInterface(object):
 
             ```
             Required parameters:
-                rating_key (str):       Rating key of the item, OR
+                rating_key (str):       Rating key of the item
 
             Optional parameters:
                 None
@@ -5842,7 +5902,8 @@ class WebInterface(object):
                 start (str):        The item number to start at
                 media_type (str):   "movie", "show", "artist", "other_video",
                                     or a comma separated list, e.g. "movie,show"
-                section_id (str):   The id of the Plex library section
+                section_id (str):   The id of the Plex library section.
+                                    Send only one of media_type and section_id.
 
             Returns:
                 json:
@@ -6597,10 +6658,11 @@ class WebInterface(object):
 
             Optional parameters:
                 grouping (int):         0 or 1
-                time_range (int):       The time range to calculate statistics, 30
+                time_range (int):       The time range to calculate statistics, 30.
+                                        Ignored when before and after are both sent.
                 stats_type (str):       'plays' or 'duration'
                 stats_start (int)       The row number of the stat item to start at, 0
-                stats_count (int):      The number of stat items to return, 5
+                stats_count (int):      The number of stat items to return, 10
                 stat_id (str):          A single stat to return, 'top_movies', 'popular_movies',
                                         'top_tv', 'popular_tv', 'top_music', 'popular_music', 'top_libraries',
                                         'top_users', 'top_platforms', 'last_watched', 'most_concurrent'
@@ -6608,7 +6670,8 @@ class WebInterface(object):
                 user_id (int):          The id of the Plex user
                 before (str):           Stats before and including the date, "YYYY-MM-DD"
                 after (str):            Stats after and including the date, "YYYY-MM-DD"
-                include_archived (int): 0 or 1, include archived users and libraries
+                include_archived (int): 0 or 1, include archived users and libraries.
+                                        With 0, user_id or section_id still matches its archived user or library.
 
             Returns:
                 json:
@@ -7158,7 +7221,7 @@ class WebInterface(object):
                 if args[1] == 'images':
                     resource_dir = os.path.join(plexpy.PROG_DIR, 'data/interfaces/default')
                     img_path = os.path.join(resource_dir, *args[1:])
-                    if not helpers.is_subdir(img_path, resource_dir):
+                    if not helpers.is_subdir(img_path, os.path.join(resource_dir, 'images')):
                         return
 
                     try:
@@ -7306,9 +7369,9 @@ class WebInterface(object):
                 rating_key (str):               The rating key of the exported item
 
             Optional parameters:
-                order_column (str):             "added_at", "sort_title", "container", "bitrate", "video_codec",
-                                                "video_resolution", "video_framerate", "audio_codec", "audio_channels",
-                                                "file_size", "last_played", "play_count"
+                order_column (str):             "timestamp", "media_type_title", "rating_key", "title", "file_format",
+                                                "metadata_level", "media_info_level", "custom_fields", "file_size",
+                                                "complete"
                 order_dir (str):                "desc" or "asc"
                 start (int):                    Row to start from, 0
                 length (int):                   Number of items to return, 25
@@ -7455,8 +7518,9 @@ class WebInterface(object):
                 theme_level (int):         The level of theme images to export (default 0)
                 custom_fields (str):       Comma separated list of custom fields to export
                                            in addition to the export level selected
-                export_type (str):         'collection' or 'playlist' for library/user export,
-                                           otherwise default to all library items
+                export_type (str):         'collection' or 'playlist' for library export,
+                                           otherwise default to all library items.
+                                           user_id needs 'playlist', even with rating_key.
                 individual_files (bool):   Export each item as an individual file for library/user export.
 
             Returns:
@@ -7608,10 +7672,11 @@ class WebInterface(object):
 
             ```
             Required parameters:
-                export_id (int):          The row id of the exported file to delete
+                export_id (int):          The row id of the exported file to delete, OR
+                delete_all (bool):        'true' to delete all exported files
 
             Optional parameters:
-                delete_all (bool):        'true' to delete all exported files
+                None
 
             Returns:
                 None
